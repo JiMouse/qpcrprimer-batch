@@ -313,18 +313,17 @@ jobs:
             --jq '.assets | sort_by(.createdAt) | reverse | .[3:] | .[].name' \
             | while read -r old; do [ -n "$old" ] && gh release delete-asset "$DATA_TAG" "$old" -y; done
 
-      - uses: actions/upload-pages-artifact@v5
-        with:
-          path: site
-
+      # The workbook is kept even when the gate below refuses to deploy, so a
+      # partial build can still be inspected; a re-run replaces it.
       - uses: actions/upload-artifact@v7
         with:
           name: qpcr_primers
           path: site/qpcr_primers.xlsx
+          overwrite: true
 
       # Genes from a missing chunk vanish from the site without appearing in
       # index.json's error list, so an incomplete build must not replace a
-      # complete one. The merged output stays as an artifact to inspect, and a
+      # complete one. The merged workbook stays as an artifact to inspect, and a
       # re-run completes the set cheaply from the per-chunk caches.
       - name: Refuse to deploy an incomplete build
         if: needs.plan.outputs.have_data != 'true'
@@ -336,6 +335,13 @@ jobs:
             exit 1
           fi
           echo "all $want chunks present"
+
+      # Only after the gate: a refused attempt must leave no "github-pages"
+      # artifact behind, or "Re-run failed jobs" uploads a second one and
+      # deploy-pages fails with "Multiple artifacts named github-pages".
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
 
       # The data is committed, so each build records what actually changed:
       # `git log -p site/data/genes/PTEN.json` becomes the history of that
