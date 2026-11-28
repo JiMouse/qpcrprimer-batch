@@ -1,8 +1,8 @@
 {
  "assembly": "GRCh38",
  "ucsc_db": "hg38",
- "generated": "2026-11-16",
- "version": "1.0.0",
+ "generated": "2026-11-27",
+ "version": "1.1.0",
  "params": {
   "target": "coding",
   "min_overlap": 40,
@@ -40,6 +40,8 @@
   "ispcr_max_size": 4000
  },
  "ispcr": true,
+ "rare_snps": true,
+ "primer_hits": true,
  "tiers": {
   "clean": "no common SNP and no repeat under either primer",
   "repeat-5p": "a repeat overlaps the 5' part of a primer (3' end outside repeats)",
@@ -86899,8 +86901,8 @@
    "start": 109656099,
    "end": 109661700,
    "amplicons": 8,
-   "ok": 7,
-   "check": 1,
+   "ok": 6,
+   "check": 2,
    "failures": 0
   },
   {
@@ -129682,8 +129684,8 @@
    "start": 56666730,
    "end": 56668065,
    "amplicons": 3,
-   "ok": 2,
-   "check": 1,
+   "ok": 1,
+   "check": 2,
    "failures": 0
   },
   {
