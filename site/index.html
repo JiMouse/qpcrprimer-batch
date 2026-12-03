@@ -236,6 +236,7 @@ function renderGene(gene, exNum){
 function wireButtons(gene){
   document.querySelectorAll('.ex.coding').forEach(b=>b.onclick=()=>{ location.hash = `${gene.gene}/${b.dataset.n}`; });
   document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>copy(b.dataset.copy, b.dataset.what));
+  document.querySelectorAll('[data-snpcheck]').forEach(b=>b.onclick=()=>openSnpcheck(b.dataset.snpcheck));
   if(gene && $('#copyGene')) $('#copyGene').onclick = ()=>copy(geneTSV(gene), `${gene.gene} primers`);
   if(gene && $('#copyOrder')) $('#copyOrder').onclick = ()=>copy(geneOrder(gene), `${gene.gene} order rows`);
   if($('#showRare')) $('#showRare').onchange = e=>{
@@ -248,6 +249,19 @@ function wireButtons(gene){
 function ucscUrl(f,r){
   const q = new URLSearchParams({db:META.ucsc_db, wp_target:'genome', wp_f:f, wp_r:r, wp_size:4000, wp_perfect:15, wp_good:15, Submit:'submit'});
   return 'https://genome.ucsc.edu/cgi-bin/hgPcr?' + q;
+}
+// SNPCheck (Gene Tools / EMQN) takes no primers in its URL, so the button copies
+// the pair in its input format (name, F, R, chromosome - tab-separated) and
+// opens it: paste, then click SNPCheck. SNPCheck locates the pair itself
+// (GRCh37), the chromosome is all it needs.
+const SNPCHECK_URL = 'https://genetools.org/SNPCheck/snpcheck.htm';
+function snpcheckLine(name, b){ return `${name}\t${b.f_seq}\t${b.r_seq}\t${b.chrom}`; }
+function openSnpcheck(line){
+  // copy first: once the new tab has the focus, the browser refuses the clipboard
+  navigator.clipboard.writeText(line)
+    .then(()=>toast('Primers copied - paste them in SNPCheck (Ctrl+V)'))
+    .catch(()=>toast('Copy failed - enter the primers in SNPCheck'));
+  window.open(SNPCHECK_URL, '_blank', 'noopener');
 }
 function ucscBrowser(chrom,s,e){ return `https://genome.ucsc.edu/cgi-bin/hgTracks?db=${META.ucsc_db}&position=chr${chrom}:${s}-${e}`; }
 
@@ -290,6 +304,7 @@ function renderAmp(gene, a){
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
       <a class="btn" target="_blank" rel="noopener" href="${ucscUrl(b.f_seq,b.r_seq)}">UCSC in-silico PCR</a>
       <a class="btn" target="_blank" rel="noopener" href="${ucscBrowser(b.chrom,b.start,b.end)}">View in UCSC browser</a>
+      <button class="btn" data-snpcheck="${esc(snpcheckLine(name,b))}" title="Copies this pair in SNPCheck's format (name, forward, reverse, chromosome) and opens SNPCheck: paste with Ctrl+V, then click SNPCheck">SNPCheck ↗</button>
       <button class="btn" data-copy="${esc(name)}F\t${b.f_seq}\n${esc(name)}R\t${b.r_seq}" data-what="Primer pair">Copy pair</button>
       <button class="btn" data-copy="${b.amplicon}" data-what="Amplicon">Copy amplicon</button>
       <button class="btn" data-copy="${esc(orderPair(gene,a,b))}" data-what="Order rows"
