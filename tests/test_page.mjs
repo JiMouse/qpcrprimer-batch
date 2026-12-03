@@ -94,7 +94,7 @@ const script = page.match(/<script>([\s\S]*)<\/script>/);
 if(!script){ console.error('no <script> block in site/index.html'); process.exit(1); }
 const api = new Function(script[1] + `
   return {init, route, showRegion, parseCoords, exonsInRange, submitQuery, renderGene,
-          geneTSV, geneOrder, orderPair, loadGene,
+          geneTSV, geneOrder, orderPair, loadGene, snpcheckLine, openSnpcheck,
           view:()=>document.querySelector('#view').innerHTML};`)();
 
 let pass = 0, fail = 0;
@@ -142,6 +142,20 @@ ok(!has('undefined') && !has('NaN'), 'no undefined or NaN in the exon view');
 // rare dbSNP variants: listed under the primer, the amplicon stays OK
 await go('PLUSG/2');
 ok(has('id="showRare"') && !has('id="showRare" checked'), 'the rare-SNP box is offered, unticked by default');
+{ // SNPCheck button: right after the UCSC browser link, carrying the pair in SNPCheck's input format
+  const p0 = PLUSG.amplicons[0].pairs[0];
+  const line = `PLUSG_qE2\t${p0.f_seq}\t${p0.r_seq}\t${p0.chrom}`;
+  ok(api.snpcheckLine('PLUSG_qE2', p0) === line, 'SNPCheck line = name, F, R, chromosome, tab-separated');
+  const v = api.view();
+  ok(v.includes(`data-snpcheck="${line}"`) && v.indexOf('SNPCheck ↗') > v.indexOf('View in UCSC browser')
+     && v.indexOf('SNPCheck ↗') < v.indexOf('Copy pair'), 'the SNPCheck button sits right after the UCSC buttons');
+  const calls = [];
+  navigator.clipboard.writeText = t => { calls.push(['copy', t]); return Promise.resolve(); };
+  window.open = (u, w) => calls.push(['open', u, w]);
+  api.openSnpcheck(line);
+  ok(JSON.stringify(calls) === JSON.stringify([['copy', line], ['open', 'https://genetools.org/SNPCheck/snpcheck.htm', '_blank']]),
+     'the button copies the pair first, then opens SNPCheck in a new tab');
+}
 ok(has('Also a perfect match at 1 other site: chr18:73,447,803-73,447,821 (+)'), 'another perfect site of a primer is listed');
 ok(has('Perfect matches<b>F +1 · R +0 sites'), 'the perfect-match summary is shown');
 ok(els['note'].innerHTML.includes('perfect matches'), 'the method note explains the perfect-match scan');
