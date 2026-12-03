@@ -97,8 +97,12 @@ amplification, only — slightly — the melt curve.
 
 **Rare variants under primers — listed, never avoided.** Every other variant of UCSC `dbSnp155`
 (all of dbSNP 155, not only the common set) that lies under a primer of the finished design is
-listed with its distance from the primer's 3′ end and its **highest frequency across dbSNP
-sources** (gnomAD, TOPMed, 1000 Genomes, ALSPAC…; "no frequency data" when no source reports one).
+listed with its distance from the primer's 3′ end and its **highest frequency in the large reference
+cohorts** — gnomAD genomes, gnomAD exomes, TOPMed, ALFA (dbGaP_PopFreq), ExAC, 1000 Genomes and ESP,
+each ≥ 2,500 individuals ("no frequency in large cohorts" when none of them reports one). The 24
+smaller dbSNP cohorts are ignored for this number: dbSNP stores one frequency per cohort but not how
+many alleles it rests on, and a small cohort reports 50 % for a single allele seen once (SGDP_PRJ
+"0.5/1"), meaningless next to TOPMed's 1.1 % from 2,923 carrier alleles for the same variant.
 With gnomAD-scale data almost every exonic base carries some variant — 58 in the 141 bp around
 ABCC6 exon 29 — mostly at 1 in 10,000 to 1 in 1,000,000, so these never change the design, the
 ranking or the status: an assay with only rare variants under its primers stays **OK**. They are
@@ -107,8 +111,7 @@ a primer. On the website they are hidden until **Show rare SNPs under primers** 
 choice is remembered in the browser); the Excel workbook always has them, in two `(info)` columns. In the build they are read straight from UCSC's `dbSnp155.bb` (`--dbsnp-bigbed`): only the index
 nodes and data blocks under the amplicons, in batched range requests over one connection, each
 retried with a growing pause; without it, one UCSC API request per target (fine for a few genes).
-`--no-rare-snps` turns the listing off. The highest frequency over all sources can be high for a
-variant seen once in a very small cohort; that is the number SNPCheck and dbSNP show too.
+`--no-rare-snps` turns the listing off.
 
 **3. High homology.**
 - Targets overlapping a segmental duplication (UCSC `genomicSuperDups`, ≥ 90 % identity, ≥ 1 kb)
