@@ -77,6 +77,18 @@ SNP_TRACK, RMSK_TRACK, SEGDUP_TRACK = "dbSnp155Common", "rmsk", "genomicSuperDup
 # the finished design - never masked, never a reason for Check.
 ALL_SNP_TRACK = "dbSnp155"
 DBSNP_BIGBED = "https://hgdownload.soe.ucsc.edu/gbdb/{db}/snp/dbSnp155.bb"
+# The frequency sources of dbSnp155, in the order of its minorAlleleFreq lists
+# (UCSC trackDb.ra, dbSnp155ViewVariants: freqSourceOrder).
+DBSNP155_SOURCES = ["1000Genomes", "dbGaP_PopFreq", "TOPMED", "KOREAN", "SGDP_PRJ", "Qatari", "NorthernSweden",
+                    "Siberian", "TWINSUK", "TOMMO", "ALSPAC", "GENOME_DK", "GnomAD", "GoNL", "Estonian",
+                    "Vietnamese", "Korea1K", "HapMap", "PRJEB36033", "HGDP_Stanford", "Daghestan", "PAGE_STUDY",
+                    "Chileans", "MGP", "PRJEB37584", "GoESP", "ExAC", "GnomAD_exomes", "FINRISK", "PharmGKB",
+                    "PRJEB37766"]
+# Rare-variant frequencies are taken from these large reference cohorts only
+# (each >= 2,500 individuals): a small cohort reports 50 % for one allele seen
+# once (SGDP_PRJ "0.5/1"), and the file holds no allele counts to filter on.
+RARE_FREQ_SOURCES = ("1000Genomes", "dbGaP_PopFreq", "TOPMED", "GnomAD", "GoESP", "ExAC", "GnomAD_exomes")
+RARE_FREQ_IDX = [DBSNP155_SOURCES.index(x) for x in RARE_FREQ_SOURCES]
 # bigDbSnp.as column order (the fields of dbSnp155.bb)
 BIGDBSNP_COLS = ["chrom", "chromStart", "chromEnd", "name", "ref", "altCount", "alts", "shiftBases",
                  "freqSourceCount", "minorAlleleFreq", "majorAllele", "minorAllele", "maxFuncImpact",
@@ -318,13 +330,32 @@ def max_maf(v) -> float | None:
     return max(vals) if vals else None
 
 
+def large_cohort_maf(freqs) -> float | None:
+    """Highest minor-allele frequency among the large reference cohorts
+    (RARE_FREQ_SOURCES); None when none of them reports one."""
+    if freqs is None:
+        return None
+    if isinstance(freqs, str):
+        freqs = freqs.strip(",").split(",") if freqs.strip(",") else []
+    vals = []
+    for i in RARE_FREQ_IDX:
+        if i < len(freqs):
+            try:
+                x = float(freqs[i])
+            except (TypeError, ValueError):
+                continue
+            if 0 <= x <= 1:
+                vals.append(x)
+    return max(vals) if vals else None
+
+
 def variant_record(it: dict) -> dict:
     """A dbSNP item (UCSC API or bigBed row) as {rs, chrom, start, end, maf};
     1-based inclusive, an insertion placed on the base after it, maf = the
-    highest minor-allele frequency across dbSNP sources, kept to 3 significant
-    digits so a 1-in-100,000 variant does not round to zero."""
+    highest minor-allele frequency in the large reference cohorts, kept to 3
+    significant digits so a 1-in-100,000 variant does not round to zero."""
     s0, e0 = int(it["chromStart"]), int(it["chromEnd"])
-    maf = max_maf(it.get("minorAlleleFreq"))
+    maf = large_cohort_maf(it.get("minorAlleleFreq"))
     return {"rs": it.get("name", ""), "chrom": it.get("chrom", ""), "start": s0 + 1, "end": max(e0, s0 + 1),
             "maf": None if maf is None else float(f"{maf:.3g}")}
 
@@ -1537,9 +1568,9 @@ def snp_text(snps: list[dict]) -> str:
 
 
 def freq_text(maf) -> str:
-    """Highest frequency across dbSNP sources, as a percentage."""
+    """Highest frequency in the large reference cohorts, as a percentage."""
     if maf is None:
-        return "no frequency data"
+        return "no frequency in large cohorts"
     x = maf * 100
     t = f"{x:.2g}"
     if "e" in t:
@@ -1795,7 +1826,8 @@ def parameter_rows(p: Params, assembly: str, ispcr_ran: bool, rare: bool = False
              ("run on all candidate pairs (isPcr)" if ispcr_ran else "NOT run - use the UCSC links")],
             ["Rare SNPs", "listed" if rare else "not listed",
              f"Every UCSC {ALL_SNP_TRACK} variant under a primer that is not reported as common, with its distance "
-             "from the 3' end and its highest frequency across dbSNP sources. Information only: it never changes "
+             "from the 3' end and its highest frequency in large reference cohorts ("
+             + ", ".join(RARE_FREQ_SOURCES) + "; each >= 2,500 individuals). Information only: it never changes "
              "the design, the ranking or the status"],
             ["Perfect matches", "checked" if hits else "not checked",
              "Each primer searched genome-wide for exact matches (both strands; alt haplotypes and fix patches "

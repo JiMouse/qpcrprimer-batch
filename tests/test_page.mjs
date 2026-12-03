@@ -166,7 +166,7 @@ ok(has('id="showRare" checked'), 'the box stays ticked');
 ok(has('pill ok') && !has('class="warns"'), 'rare variants leave the amplicon OK, with no warning');
 ok(has('class="rare"') && has('rs63750798') && has('8 nt from 3′, max 0.00086 %'),
    'a rare variant is listed with its distance from the 3′ end and its highest frequency');
-ok(has('rs777') && has('no frequency data'), 'a variant without frequency data says so');
+ok(has('rs777') && has('no frequency in large cohorts'), 'a variant without a large-cohort frequency says so');
 ok(has('<span class="pf rv">'), 'rare variants are dashed in the amplicon view');
 ok(!has('undefined') && !has('NaN'), 'no undefined or NaN with rare variants');
 ok(els['note'].innerHTML.includes('information only'), 'the method note says rare variants are information only');
