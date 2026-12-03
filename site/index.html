@@ -124,7 +124,7 @@ let SHOW_RARE = false;
 try { SHOW_RARE = localStorage.getItem('qpcr.showRare') === '1'; } catch(e) {}
 function rareToggle(){
   if(!META || !META.rare_snps) return '';
-  return `<label class="opt" title="List every rarer dbSNP 155 variant under each primer: distance from the 3′ end and highest frequency across dbSNP sources. Information only — the status does not change."><input type="checkbox" id="showRare"${SHOW_RARE?' checked':''}> Show rare SNPs under primers</label>`;
+  return `<label class="opt" title="List every rarer dbSNP 155 variant under each primer: distance from the 3′ end and highest frequency in large reference cohorts. Information only — the status does not change."><input type="checkbox" id="showRare"${SHOW_RARE?' checked':''}> Show rare SNPs under primers</label>`;
 }
 const START_HTML = '<div class="panel empty">Choose a gene to see a qPCR primer pair for each of its coding exons,<br>or paste a region (for example a CNV call) to list the assays inside it.</div>';
 
@@ -155,7 +155,7 @@ async function init(){
   Hairpins and primer-dimers are refused as in Primer3 (structure Tm above 47 °C, in a PCR buffer).<br>
   <b>Safeguards.</b> Common SNPs (dbSNP 155, MAF ≥ ${p.snp_maf}) and repeats are masked before design: on genomic DNA a SNP under a primer can drop one allele and mimic a heterozygous deletion.
   Tiers: <i>clean</i> = no SNP and no repeat under the primers; <i>repeat-5p</i> = repeat only in a primer's 5′ part; <i>snp-5p</i> = SNP present but never in the last ${p.snp_3prime} bases.
-  ${META.rare_snps ? `Rarer dbSNP 155 variants under a primer can be shown with <i>Show rare SNPs under primers</i> (distance from the 3′ end, highest frequency across dbSNP sources), for information only — they do not change the design or the status.` : ''}
+  ${META.rare_snps ? `Rarer dbSNP 155 variants under a primer can be shown with <i>Show rare SNPs under primers</i> (distance from the 3′ end, highest frequency in large reference cohorts: gnomAD, TOPMed, ALFA, ExAC, 1000 Genomes, ESP), for information only — they do not change the design or the status.` : ''}
   ${META.primer_hits ? `Each primer was searched genome-wide for perfect matches: other sites are listed for information (a primer alone gives no exponential product), and a product made by one primer alone is flagged.` : ''}
   Targets in segmental duplications are flagged. ${META.ispcr ? 'Every candidate pair was checked genome-wide by in-silico PCR (isPcr); specific pairs are preferred.' : 'Genome-wide in-silico PCR was <b>not</b> run for this build — use the UCSC link.'}
   <b>OK</b> = clean tier, Primer Express settings, penalty under ${p.penalty_max}, no homology alert, a single in-silico PCR product; <b>Check</b> = read the listed warnings.<br>
@@ -344,13 +344,13 @@ function snpLine(snps, rep){
 }
 // dbSNP variants under a primer that are not common: listed, never a reason for Check
 function freqText(maf){
-  if(maf==null) return 'no frequency data';
+  if(maf==null) return 'no frequency in large cohorts';
   return `max ${Number((maf*100).toPrecision(2)).toLocaleString('en-US',{maximumSignificantDigits:2, maximumFractionDigits:8})} %`;
 }
 function rareLine(rare){
   if(!SHOW_RARE || !rare || !rare.length) return '';
   const parts = rare.map(x=>`<a target="_blank" rel="noopener" href="https://www.ncbi.nlm.nih.gov/snp/${esc(x.rs)}">${esc(x.rs)}</a> ${x.pos3} nt from 3′, ${freqText(x.maf)}`);
-  return `<span class="rare" title="Rare dbSNP 155 variants under this primer (not common: information only, the status is unchanged). Frequency = highest across dbSNP sources.">Rare: ${parts.join(' · ')}</span>`;
+  return `<span class="rare" title="Rare dbSNP 155 variants under this primer (not common: information only, the status is unchanged). Frequency = highest in the large reference cohorts (gnomAD genomes and exomes, TOPMed, ALFA, ExAC, 1000 Genomes, ESP).">Rare: ${parts.join(' · ')}</span>`;
 }
 // Exact genome-wide matches of a primer besides its own site (information)
 function hitsLine(h, side){

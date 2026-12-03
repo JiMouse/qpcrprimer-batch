@@ -520,7 +520,7 @@ def test_rare_variants_are_listed_not_flagged():
         f3, r3 = sp["f"][2], sp["r"][2]
         step = -1 if g0["strand"] == 1 else 1          # away from the F 3' end, into the primer
         vs = [rare(f3, 8.6e-6, "rsF1"),                 # terminal base of F
-              rare(f3 + 7 * step, None, "rsF8"),        # 8 nt from the 3' end, no frequency data
+              rare(f3 + 7 * step, None, "rsF8"),        # 8 nt from the 3' end, no large-cohort frequency
               rare(r3 - 3 * step, 2.6e-4, "rsR4"),      # 4 nt from the R 3' end
               rare((b0["start"] + b0["end"]) // 2, 1e-4, "rsMID")]   # between the primers: not listed
         _, g = run(sym)
@@ -533,7 +533,7 @@ def test_rare_variants_are_listed_not_flagged():
         assert b["f_rare"] == [{"rs": "rsF1", "maf": 8.6e-6, "pos3": 1}, {"rs": "rsF8", "maf": None, "pos3": 8}], sym
         assert b["r_rare"] == [{"rs": "rsR4", "maf": 2.6e-4, "pos3": 4}], sym
         assert g["annotated"]["rare_snps"] is True
-        assert qpb.rare_text(b["f_rare"]) == "rsF1 (1 nt from 3', max 0.00086 %); rsF8 (8 nt from 3', no frequency data)"
+        assert qpb.rare_text(b["f_rare"]) == "rsF1 (1 nt from 3', max 0.00086 %); rsF8 (8 nt from 3', no frequency in large cohorts)"
         assert qpb.rare_text([]) == "" and qpb.rare_text(None) == "not checked"
 
 
@@ -553,6 +553,25 @@ def test_an_indel_counts_from_its_base_nearest_the_3prime_end():
         [{"rs": "rsDEL", "maf": 1e-5, "pos3": 1}]
     assert qpb.variants_under((100, 119, 100), [rare(95, end=104, rs="rsDEL")], set())[0]["pos3"] == 1
     assert qpb.variants_under((100, 119, 100), [rare(130)], set()) == []
+
+
+def test_rare_frequency_comes_from_large_cohorts_only():
+    idx = qpb.DBSNP155_SOURCES.index
+    freqs = ["-inf"] * len(qpb.DBSNP155_SOURCES)
+    freqs[idx("SGDP_PRJ")] = "0.5"                     # one allele seen once
+    freqs[idx("GENOME_DK")] = "0.05"
+    freqs[idx("TOPMED")] = "0.011043"
+    freqs[idx("GnomAD_exomes")] = "0.01278"
+    row = {"name": "rsX", "chrom": "chr1", "chromStart": 9, "chromEnd": 10, "minorAlleleFreq": ",".join(freqs) + ","}
+    assert qpb.variant_record(row)["maf"] == 0.0128     # gnomAD exomes, not SGDP's 50 %
+    small = ["-inf"] * len(qpb.DBSNP155_SOURCES)
+    small[idx("SGDP_PRJ")] = "0.5"
+    assert qpb.variant_record(dict(row, minorAlleleFreq=",".join(small)))["maf"] is None
+    assert qpb.freq_text(None) == "no frequency in large cohorts"
+    # the API gives a list: same order, same result
+    assert qpb.large_cohort_maf([float(x) for x in freqs]) == 0.01278
+    assert qpb.large_cohort_maf("") is None and qpb.large_cohort_maf(None) is None
+    assert len(qpb.DBSNP155_SOURCES) == 31 and set(qpb.RARE_FREQ_SOURCES) <= set(qpb.DBSNP155_SOURCES)
 
 
 def test_assign_to_windows():
