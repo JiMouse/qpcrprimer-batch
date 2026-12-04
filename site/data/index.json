@@ -1,7 +1,7 @@
 {
  "assembly": "GRCh38",
  "ucsc_db": "hg38",
- "generated": "2026-11-27",
+ "generated": "2026-12-03",
  "version": "1.1.0",
  "params": {
   "target": "coding",
