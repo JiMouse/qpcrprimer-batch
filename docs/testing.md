@@ -51,3 +51,7 @@ whole gene, a point in an intron (the exons either side), a minus-strand gene, a
 range outside the build — and that genes on other chromosomes are never fetched, routing of
 symbols, region names and coordinates, and the exports: order rows (`GENE-e<n>-1F`, seven
 tab-separated columns in the order of the Eurogentec "Custom Oligos" sheet) and the TSV.
+
+`node tests/test_page.mjs` also runs the colour button (light, dark, automatic): light until
+something is chosen, the saved choice applied before the page is drawn, automatic following the
+device, a choice made in another tab followed, and a dark value for every colour.
