@@ -5,6 +5,43 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>qPCR Primers</title>
 <meta name="description" content="Precomputed qPCR (SYBR Green) primers for every coding exon, designed under the Primer Express rules, SNP-masked and checked by in-silico PCR">
+<script id="theme">
+/* Colours of the page: light, dark or automatic (the setting of the device).
+   Before the styles, so that a dark page never opens with a white flash. The
+   choice is kept in this browser; until one is made, the page is light.     */
+const pageTheme = (function(){
+  const KEY = 'qpcr.theme', CHOICES = ['auto','light','dark'];
+  const LABEL = {auto:'Automatic', light:'Light mode', dark:'Dark mode'};
+  const ICON = {
+    auto:'<circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3.5A8.5 8.5 0 0 1 12 20.5Z" fill="currentColor"/>',
+    light:'<circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 2V4.5M12 19.5V22M2 12H4.5M19.5 12H22M4.9 4.9L6.7 6.7M17.3 17.3L19.1 19.1M4.9 19.1L6.7 17.3M17.3 6.7L19.1 4.9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+    dark:'<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4A7 7 0 0 0 20 14.5Z" fill="currentColor"/>'
+  };
+  const device = window.matchMedia('(prefers-color-scheme: dark)');
+  let choice = read(), button = null;
+  function read(){
+    let saved = null;
+    try{ saved = localStorage.getItem(KEY); }catch(e){}
+    return CHOICES.includes(saved) ? saved : 'light';
+  }
+  function show(){
+    document.documentElement.dataset.theme = choice === 'auto' ? (device.matches ? 'dark' : 'light') : choice;
+    if(!button) return;
+    button.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[choice]}</svg><span>${LABEL[choice]}</span>`;
+    button.title = 'Colours: ' + LABEL[choice];
+    button.setAttribute('aria-label', button.title);
+  }
+  function next(){
+    choice = CHOICES[(CHOICES.indexOf(choice) + 1) % CHOICES.length];
+    try{ localStorage.setItem(KEY, choice); }catch(e){}
+    show();
+  }
+  show();
+  device.addEventListener('change', show);
+  window.addEventListener('storage', e=>{ if(e.key === KEY || e.key === null){ choice = read(); show(); } });
+  return {attach(b){ button = b; b.addEventListener('click', next); show(); }};
+})();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -14,6 +51,16 @@
   --accent:#4b3a8c; --accent-soft:#ebe7f6; --exon:#1f6f66; --exon-soft:#e2f0ed;
   --fwd:#c9eccf; --fwd-ink:#17602a; --rev:#e7dcf6; --rev-ink:#5a2d91;
   --warn:#8a5200; --warn-soft:#fdf1dc; --ok:#1d7a3a; --ok-soft:#dcf1e1; --bad:#b3261e; --bad-soft:#f9dedc;
+}
+/* On screen only: paper keeps the light colours. */
+@media screen{
+  :root[data-theme="dark"]{
+    color-scheme:dark;
+    --bg:#131219; --panel:#1c1a25; --sunken:#15141c; --ink:#e8e6f0; --muted:#a7a3b7; --line:#353240;
+    --accent:#b5a5ef; --accent-soft:#2f2850; --exon:#62c4b5; --exon-soft:#1d3b36;
+    --fwd:#1e4a2a; --fwd-ink:#b6ecc2; --rev:#40305f; --rev-ink:#dccbf8;
+    --warn:#e5b35c; --warn-soft:#3a2d14; --ok:#7ed197; --ok-soft:#1b3b26; --bad:#f2948c; --bad-soft:#46211e;
+  }
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif}
@@ -25,6 +72,10 @@ h1 a:hover span{text-decoration:underline}
 h1 span{color:var(--accent)}
 .meta{color:var(--muted);font-size:13px}
 .meta a{color:var(--accent);margin-left:14px;white-space:nowrap}
+.meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px}
+.meta a{margin-left:0}
+.theme{display:inline-flex;align-items:center;gap:6px;padding:5px 10px}
+.theme svg{flex:none;width:16px;height:16px}
 .search{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:18px}
 .search input{flex:1 1 260px;min-width:0;font:inherit;font-size:17px;padding:11px 14px;border:1px solid var(--line);
   border-radius:8px;background:var(--panel);color:var(--ink)}
@@ -99,7 +150,8 @@ pre.amplicon .rv{outline:1px dashed var(--muted);outline-offset:-1px;border-radi
   <header>
     <h1><a href="./" id="home" title="Back to the start">qPCR<span>Primers</span></a></h1>
     <div class="meta"><span id="meta">Loading…</span>
-      <a href="https://github.com/JiMouse/qpcrprimer-batch" target="_blank" rel="noopener">Source on GitHub</a></div>
+      <a href="https://github.com/JiMouse/qpcrprimer-batch" target="_blank" rel="noopener">Source on GitHub</a>
+      <button type="button" class="btn theme" id="themeBtn"></button></div>
   </header>
 
   <div class="search">
@@ -113,6 +165,7 @@ pre.amplicon .rv{outline:1px dashed var(--muted);outline-offset:-1px;border-radi
   <p class="note" id="note"></p>
 </div>
 <div class="toast" id="toast"></div>
+<script id="themeStart">pageTheme.attach(document.getElementById('themeBtn'));</script>
 
 <script>
 const $ = s => document.querySelector(s);
